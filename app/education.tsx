@@ -1,8 +1,7 @@
 // app/education.tsx
 
+import { useForm } from "@tanstack/react-form";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Controller, useForm } from "react-hook-form";
 import {
     Alert,
     ScrollView,
@@ -18,45 +17,43 @@ import { useCVContext } from "../context/CVContext";
 import { epnTheme } from "../theme/epnTheme";
 import { Education } from "../types/cv.types";
 
+const getFieldError = (field: any) => {
+  if (!field.state.meta.isTouched || field.state.meta.errors.length === 0) {
+    return undefined;
+  }
+
+  const firstError = field.state.meta.errors[0];
+  return typeof firstError === "string" ? firstError : "Valor inválido";
+};
+
 export default function EducationScreen() {
   const router = useRouter();
   const { cvData, addEducation, deleteEducation } = useCVContext();
 
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors, isValid },
-  } = useForm<Omit<Education, "id">>({
-    mode: "onChange",
+  const form = useForm({
     defaultValues: {
       institution: "",
       degree: "",
       field: "",
       graduationYear: "",
     },
+    onSubmit: async ({ value }) => {
+      const newEducation: Education = {
+        id: Date.now().toString(),
+        ...value,
+      };
+
+      addEducation(newEducation);
+      form.reset();
+      Alert.alert("Éxito", "Educación agregada correctamente");
+    },
   });
 
-  const onSubmit = (formData: Omit<Education, "id">) => {
-    const newEducation: Education = {
-      id: Date.now().toString(),
-      ...formData,
-    };
-
-    addEducation(newEducation);
-
-    reset({
-      institution: "",
-      degree: "",
-      field: "",
-      graduationYear: "",
-    });
-
-    Alert.alert("Éxito", "Educación agregada correctamente");
-  };
-
-  const onInvalid = () => {
-    Alert.alert("Error", "Corrige los campos marcados para continuar");
+  const handleSave = async () => {
+    await form.handleSubmit();
+    if (!form.state.isValid) {
+      Alert.alert("Error", "Corrige los campos marcados para continuar");
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -85,78 +82,87 @@ export default function EducationScreen() {
           </Text>
         </View>
 
-        <Controller
-          control={control}
+        <form.Field
           name="institution"
-          rules={{
-            required: "La institucion es obligatoria",
-            minLength: {
-              value: 2,
-              message: "Ingresa al menos 2 caracteres",
+          validators={{
+            onChange: ({ value }) => {
+              if (!value || value.trim().length === 0) {
+                return "La institucion es obligatoria";
+              }
+              if (value.trim().length < 2) {
+                return "Ingresa al menos 2 caracteres";
+              }
+              return undefined;
             },
           }}
-          render={({ field: { onChange, onBlur, value } }) => (
+        >
+          {(field) => (
             <InputField
               label="Institucion *"
               placeholder="Nombre de la universidad/institucion"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.institution?.message}
+              value={field.state.value}
+              onChangeText={field.handleChange}
+              onBlur={field.handleBlur}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="degree"
-          rules={{
-            required: "El titulo o grado es obligatorio",
-            minLength: {
-              value: 2,
-              message: "Ingresa al menos 2 caracteres",
+          validators={{
+            onChange: ({ value }) => {
+              if (!value || value.trim().length === 0) {
+                return "El titulo o grado es obligatorio";
+              }
+              if (value.trim().length < 2) {
+                return "Ingresa al menos 2 caracteres";
+              }
+              return undefined;
             },
           }}
-          render={({ field: { onChange, onBlur, value } }) => (
+        >
+          {(field) => (
             <InputField
               label="Titulo/Grado *"
               placeholder="Ej: Licenciatura, Maestria"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.degree?.message}
+              value={field.state.value}
+              onChangeText={field.handleChange}
+              onBlur={field.handleBlur}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="field"
-          rules={{
-            maxLength: {
-              value: 80,
-              message: "El area de estudio no debe superar 80 caracteres",
+          validators={{
+            onChange: ({ value }) => {
+              if (value.length > 80) {
+                return "El area de estudio no debe superar 80 caracteres";
+              }
+              return undefined;
             },
           }}
-          render={({ field: { onChange, onBlur, value } }) => (
+        >
+          {(field) => (
             <InputField
               label="Area de Estudio"
               placeholder="Ej: Ingenieria en Sistemas"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.field?.message}
+              value={field.state.value}
+              onChangeText={field.handleChange}
+              onBlur={field.handleBlur}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="graduationYear"
-          rules={{
-            validate: (value) => {
+          validators={{
+            onChange: ({ value }) => {
               if (!value || value.trim().length === 0) {
-                return true;
+                return undefined;
               }
               if (!/^\d{4}$/.test(value)) {
                 return "El ano debe tener 4 digitos";
@@ -164,28 +170,33 @@ export default function EducationScreen() {
               const numericYear = Number(value);
               const currentYear = new Date().getFullYear();
               return numericYear >= 1900 && numericYear <= currentYear + 10
-                ? true
+                ? undefined
                 : "Ingresa un ano valido";
             },
           }}
-          render={({ field: { onChange, value } }) => (
+        >
+          {(field) => (
             <DatePickerField
               label="Ano de Graduacion"
               placeholder="Selecciona un ano"
               // Modo year: el selector devuelve y muestra solo YYYY.
-              value={value}
+              value={field.state.value}
               valueFormat="year"
-              onChange={onChange}
+              onChange={field.handleChange}
               minimumDate={new Date(1900, 0, 1)}
               maximumDate={new Date(new Date().getFullYear() + 10, 11, 31)}
-              error={errors.graduationYear?.message}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
         <NavigationButton
-          title={isValid ? "Agregar Educacion" : "Corrige errores para agregar"}
-          onPress={handleSubmit(onSubmit, onInvalid)}
+          title={
+            form.state.isValid
+              ? "Agregar Educacion"
+              : "Corrige errores para agregar"
+          }
+          onPress={handleSave}
         />
 
         {cvData.education.length > 0 && (

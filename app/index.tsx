@@ -14,7 +14,8 @@ export default function HomeScreen() {
     cvData.personalInfo.fullName && cvData.personalInfo.email;
   const hasExperience = cvData.experiences.length > 0;
   const hasEducation = cvData.education.length > 0;
-  const completionScore = [isPersonalInfoComplete, hasExperience, hasEducation].filter(
+  const hasSkills = cvData.skills.length > 0;
+  const completionScore = [isPersonalInfoComplete, hasExperience, hasEducation, hasSkills].filter(
     Boolean
   ).length;
 
@@ -31,7 +32,7 @@ export default function HomeScreen() {
           Crear<Text style={styles.titleDanger}> CV</Text> tecnico y profesional
         </Text>
         <Text style={styles.subtitle}>
-          Progreso: {completionScore}/3 secciones completas
+          Progreso: {completionScore}/4 secciones completas
         </Text>
       </View>
 
@@ -73,6 +74,21 @@ export default function HomeScreen() {
         <TouchableOpacity
           style={styles.button}
           onPress={() => router.push("/education")}
+        >
+          <Text style={styles.buttonText}>Agregar</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>4. Habilidades Tecnicas</Text>
+        <Text style={hasSkills ? styles.statusOk : styles.statusPending}>
+          {hasSkills
+            ? `✓ ${cvData.skills.length} agregada(s)`
+            : "Pendiente"}
+        </Text>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => router.push("/skills")}
         >
           <Text style={styles.buttonText}>Agregar</Text>
         </TouchableOpacity>

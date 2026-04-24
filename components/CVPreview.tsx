@@ -8,7 +8,7 @@ interface CVPreviewProps {
 }
 
 export const CVPreview: React.FC<CVPreviewProps> = ({ cvData }) => {
-  const { personalInfo, experiences, education } = cvData;
+  const { personalInfo, experiences, education, skills } = cvData;
 
   return (
     <ScrollView style={styles.container}>
@@ -77,10 +77,26 @@ export const CVPreview: React.FC<CVPreviewProps> = ({ cvData }) => {
           </View>
         )}
 
+        {/* Habilidades */}
+        {skills.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>HABILIDADES TÉCNICAS</Text>
+            {skills.map((skill) => (
+              <View key={skill.id} style={styles.skillItem}>
+                <Text style={styles.itemTitle}>{skill.name}</Text>
+                <View style={styles.skillLevelBadge}>
+                  <Text style={styles.skillLevelText}>{skill.level}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Mensaje si no hay datos */}
         {!personalInfo.fullName &&
           experiences.length === 0 &&
-          education.length === 0 && (
+          education.length === 0 &&
+          skills.length === 0 && (
             <View style={styles.emptyState}>
               <Text style={styles.emptyText}>
                 No hay información para mostrar.{"\n"}
@@ -178,6 +194,29 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: epnTheme.colors.textPrimary,
     lineHeight: 18,
+  },
+  skillItem: {
+    marginBottom: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: epnTheme.colors.border,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+  },
+  skillLevelBadge: {
+    backgroundColor: epnTheme.colors.goldSoft,
+    borderWidth: 1,
+    borderColor: epnTheme.colors.gold,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  skillLevelText: {
+    color: epnTheme.colors.primaryBlue,
+    fontSize: 12,
+    fontWeight: "700",
   },
   emptyState: {
     flex: 1,

@@ -1,13 +1,12 @@
+import { useForm } from "@tanstack/react-form";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Controller, useForm } from "react-hook-form";
 import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { DatePickerField } from "../components/DatePickerField";
 import { InputField } from "../components/InputField";
@@ -15,6 +14,15 @@ import { NavigationButton } from "../components/NavigationButton";
 import { useCVContext } from "../context/CVContext";
 import { epnTheme } from "../theme/epnTheme";
 import { Experience } from "../types/cv.types";
+
+const getFieldError = (field: any) => {
+  if (!field.state.meta.isTouched || field.state.meta.errors.length === 0) {
+    return undefined;
+  }
+
+  const firstError = field.state.meta.errors[0];
+  return typeof firstError === "string" ? firstError : "Valor inválido";
+};
 
 const parseFormDate = (value: string) => {
   const [day, month, year] = value.split("/").map((item) => Number(item));
@@ -29,14 +37,7 @@ export default function ExperienceScreen() {
   const router = useRouter();
   const { cvData, addExperience, deleteExperience } = useCVContext();
 
-  const {
-    control,
-    handleSubmit,
-    reset,
-    watch,
-    formState: { errors, isValid },
-  } = useForm<Omit<Experience, "id">>({
-    mode: "onChange",
+  const form = useForm({
     defaultValues: {
       company: "",
       position: "",
@@ -44,32 +45,23 @@ export default function ExperienceScreen() {
       endDate: "",
       description: "",
     },
+    onSubmit: async ({ value }) => {
+      const newExperience: Experience = {
+        id: Date.now().toString(),
+        ...value,
+      };
+
+      addExperience(newExperience);
+      form.reset();
+      Alert.alert("Éxito", "Experiencia agregada correctamente");
+    },
   });
 
-  // Usamos watch para validar que la fecha fin no sea menor a la fecha inicio.
-  const startDateValue = watch("startDate");
-
-  const onSubmit = (formData: Omit<Experience, "id">) => {
-    const newExperience: Experience = {
-      id: Date.now().toString(),
-      ...formData,
-    };
-
-    addExperience(newExperience);
-
-    reset({
-      company: "",
-      position: "",
-      startDate: "",
-      endDate: "",
-      description: "",
-    });
-
-    Alert.alert("Éxito", "Experiencia agregada correctamente");
-  };
-
-  const onInvalid = () => {
-    Alert.alert("Error", "Corrige los campos marcados para continuar");
+  const handleSave = async () => {
+    await form.handleSubmit();
+    if (!form.state.isValid) {
+      Alert.alert("Error", "Corrige los campos marcados para continuar");
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -98,79 +90,91 @@ export default function ExperienceScreen() {
           </Text>
         </View>
 
-        <Controller
-          control={control}
+        <form.Field
           name="company"
-          rules={{
-            required: "La empresa es obligatoria",
-            minLength: {
-              value: 2,
-              message: "Ingresa al menos 2 caracteres",
+          validators={{
+            onChange: ({ value }) => {
+              if (!value || value.trim().length === 0) {
+                return "La empresa es obligatoria";
+              }
+              if (value.trim().length < 2) {
+                return "Ingresa al menos 2 caracteres";
+              }
+              return undefined;
             },
           }}
-          render={({ field: { onChange, onBlur, value } }) => (
+        >
+          {(field) => (
             <InputField
               label="Empresa *"
               placeholder="Nombre de la empresa"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.company?.message}
+              value={field.state.value}
+              onChangeText={field.handleChange}
+              onBlur={field.handleBlur}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="position"
-          rules={{
-            required: "El cargo es obligatorio",
-            minLength: {
-              value: 2,
-              message: "Ingresa al menos 2 caracteres",
+          validators={{
+            onChange: ({ value }) => {
+              if (!value || value.trim().length === 0) {
+                return "El cargo es obligatorio";
+              }
+              if (value.trim().length < 2) {
+                return "Ingresa al menos 2 caracteres";
+              }
+              return undefined;
             },
           }}
-          render={({ field: { onChange, onBlur, value } }) => (
+        >
+          {(field) => (
             <InputField
               label="Cargo *"
               placeholder="Tu posicion"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.position?.message}
+              value={field.state.value}
+              onChangeText={field.handleChange}
+              onBlur={field.handleBlur}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="startDate"
-          rules={{
-            required: "La fecha de inicio es obligatoria",
+          validators={{
+            onChange: ({ value }) => {
+              if (!value || value.trim().length === 0) {
+                return "La fecha de inicio es obligatoria";
+              }
+              return undefined;
+            },
           }}
-          render={({ field: { onChange, value } }) => (
+        >
+          {(field) => (
             <DatePickerField
               label="Fecha de Inicio *"
               placeholder="Selecciona una fecha"
-              value={value}
+              value={field.state.value}
               // Reemplazamos input manual por selector nativo para evitar formato invalido.
-              onChange={onChange}
+              onChange={field.handleChange}
               maximumDate={new Date()}
-              error={errors.startDate?.message}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="endDate"
-          rules={{
-            validate: (value) => {
+          validators={{
+            onChange: ({ value }) => {
               if (!value) {
-                return true;
+                return undefined;
               }
 
-              const startDate = parseFormDate(startDateValue);
+              const startDate = parseFormDate(form.state.values.startDate);
               const endDate = parseFormDate(value);
 
               if (!startDate || !endDate) {
@@ -178,51 +182,58 @@ export default function ExperienceScreen() {
               }
 
               return endDate >= startDate
-                ? true
+                ? undefined
                 : "La fecha de fin no puede ser anterior al inicio";
             },
           }}
-          render={({ field: { onChange, value } }) => (
+        >
+          {(field) => (
             <DatePickerField
               label="Fecha de Fin"
               placeholder="Selecciona una fecha"
-              value={value}
+              value={field.state.value}
               // Campo opcional con DatePicker para mantener consistencia de formato.
-              onChange={onChange}
-              minimumDate={parseFormDate(startDateValue)}
+              onChange={field.handleChange}
+              minimumDate={parseFormDate(form.state.values.startDate)}
               maximumDate={new Date()}
-              error={errors.endDate?.message}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
-        <Controller
-          control={control}
+        <form.Field
           name="description"
-          rules={{
-            maxLength: {
-              value: 500,
-              message: "La descripcion no debe superar 500 caracteres",
+          validators={{
+            onChange: ({ value }) => {
+              if (value.length > 500) {
+                return "La descripcion no debe superar 500 caracteres";
+              }
+              return undefined;
             },
           }}
-          render={({ field: { onChange, onBlur, value } }) => (
+        >
+          {(field) => (
             <InputField
               label="Descripcion"
               placeholder="Describe tus responsabilidades y logros..."
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
+              value={field.state.value}
+              onChangeText={field.handleChange}
+              onBlur={field.handleBlur}
               multiline
               numberOfLines={4}
               style={{ height: 100, textAlignVertical: "top" }}
-              error={errors.description?.message}
+              error={getFieldError(field)}
             />
           )}
-        />
+        </form.Field>
 
         <NavigationButton
-          title={isValid ? "Agregar Experiencia" : "Corrige errores para agregar"}
-          onPress={handleSubmit(onSubmit, onInvalid)}
+          title={
+            form.state.isValid
+              ? "Agregar Experiencia"
+              : "Corrige errores para agregar"
+          }
+          onPress={handleSave}
         />
 
         {cvData.experiences.length > 0 && (
